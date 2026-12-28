@@ -199,113 +199,21 @@ function element<K extends keyof HTMLElementTagNameMap>(
   return node;
 }
 
-/** Writes only when the text really changed, so a transition can run. */
-function setText(node: HTMLElement, text: string): boolean {
-  if (node.textContent === text) return false;
-  node.textContent = text;
-  return true;
-}
-
-/**
- * Puts children back in the order they are placed, reusing whatever is already
- * there. The screen is patched rather than rebuilt on every tick, so the
- * countdown can animate, the map keeps its place and nothing flickers.
- */
-class Slots {
-  private index = 0;
-
-  constructor(private readonly host: HTMLElement) {}
-
-  place(node: Element): void {
-    if (this.host.children[this.index] !== node) {
-      this.host.insertBefore(node, this.host.children[this.index] ?? null);
-    }
-    this.index += 1;
-  }
-
-  /** Drops anything left over from a previous, longer answer. */
-  trim(): void {
-    while (this.host.children.length > this.index) {
-      this.host.lastElementChild?.remove();
-    }
-  }
-}
-
-function heroOf(host: HTMLElement): HTMLElement {
-  const found = host.querySelector<HTMLElement>(':scope > .hero');
-  if (found) return found;
-  const hero = element('div', 'hero');
-  hero.append(element('p', 'hero-kicker'), element('p', 'hero-time'), element('p', 'hero-sub'));
-  return hero;
-}
-
-function walkCardOf(host: HTMLElement): HTMLElement {
-  const found = host.querySelector<HTMLElement>(':scope > .walk');
-  if (found) return found;
-  const card = element('div', 'card walk');
-  card.append(element('span', 'walk-lead'), element('span', 'walk-detail'));
-  return card;
-}
-
-function laterCardOf(host: HTMLElement): HTMLElement {
-  const found = host.querySelector<HTMLElement>(':scope > .later');
-  if (found) return found;
-  const card = element('section', 'card later');
-  card.append(element('h2', undefined, 'If you miss it'), element('ul', 'later-list'));
-  return card;
-}
-
-function fillLater(list: HTMLElement, options: TripOption[]): void {
-  options.forEach((option, position) => {
-    let item = list.children[position] as HTMLElement | undefined;
-    if (!item) {
-      item = element('li', 'later-item');
-      item.append(element('span', 'later-time'), element('span', 'later-meta'));
-      list.append(item);
-    }
-
-    const time = item.querySelector<HTMLElement>('.later-time');
-    const meta = item.querySelector<HTMLElement>('.later-meta');
-    if (time) setText(time, clock(option.departMinutes, option.departApprox));
-    if (meta) setText(meta, `arrives ${clock(option.arriveMinutes, option.arriveApprox)}`);
-
-    for (const tag of item.querySelectorAll('.tag')) tag.remove();
-    if (option.dayOffset > 0) item.append(element('span', 'tag tag--day', 'Tomorrow'));
-    if (option.byRequest) item.append(element('span', 'tag', 'By request'));
-  });
-
-  while (list.children.length > options.length) list.lastElementChild?.remove();
-}
-
 export function renderAnswer(
   host: HTMLElement,
   model: AnswerModel,
   context: { nowMinutes: number; departMinutes: number | null },
 ): void {
-  const slots = new Slots(host);
+  host.replaceChildren();
 
-  /* ---- the headline ---- */
-  const hero = heroOf(host);
-  hero.className = `hero hero--${model.tone}`;
-  slots.place(hero);
+  const hero = element('div', `hero hero--${model.tone}`);
+  hero.append(element('p', 'hero-kicker', model.kicker));
 
-  const kicker = hero.querySelector<HTMLElement>('.hero-kicker');
-  const time = hero.querySelector<HTMLElement>('.hero-time');
-  const sub = hero.querySelector<HTMLElement>('.hero-sub');
+  const time = element('p', 'hero-time', model.time);
+  if (model.time.length > 10) time.classList.add('is-long');
+  hero.append(time, element('p', 'hero-sub', model.sub));
+  host.append(hero);
 
-  if (kicker) setText(kicker, model.kicker);
-  if (sub) setText(sub, model.sub);
-  if (time) {
-    time.classList.toggle('is-long', model.time.length > 10);
-    // Replay the little lift whenever the number itself moves.
-    if (setText(time, model.time)) {
-      time.classList.remove('is-fresh');
-      void time.offsetWidth;
-      time.classList.add('is-fresh');
-    }
-  }
-
-  /* ---- when to set off walking ---- */
   if (model.walk && model.walkStopName && context.departMinutes !== null) {
     const { lead, detail } = walkText(
       model.walk,
@@ -313,30 +221,37 @@ export function renderAnswer(
       context.departMinutes,
       context.nowMinutes,
     );
-    const card = walkCardOf(host);
+    const card = element('div', 'card walk');
     card.dataset['state'] = model.walk.state;
-    const leadNode = card.querySelector<HTMLElement>('.walk-lead');
-    const detailNode = card.querySelector<HTMLElement>('.walk-detail');
-    if (leadNode) setText(leadNode, lead);
-    if (detailNode) setText(detailNode, detail);
-    slots.place(card);
+    card.append(element('span', 'walk-lead', lead), element('span', 'walk-detail', detail));
+    host.append(card);
   }
 
-  /* ---- the sentence under the hero ---- */
   if (model.detail) {
-    let note = host.querySelector<HTMLElement>(':scope > .walk-detail');
-    if (!note) note = element('div', 'card walk-detail');
-    setText(note, model.detail);
-    slots.place(note);
+    host.append(element('div', 'card walk-detail', model.detail));
   }
 
-  /* ---- the trips after this one ---- */
   if (model.later.length > 0) {
-    const card = laterCardOf(host);
-    const list = card.querySelector<HTMLElement>('.later-list');
-    if (list) fillLater(list, model.later);
-    slots.place(card);
-  }
+    const card = element('section', 'card later');
+    card.append(element('h2', undefined, 'If you miss it'));
 
-  slots.trim();
+    const list = element('ul', 'later-list');
+    for (const option of model.later) {
+      const item = element('li', 'later-item');
+      item.append(element('span', 'later-time', clock(option.departMinutes, option.departApprox)));
+      item.append(
+        element(
+          'span',
+          'later-meta',
+          `arrives ${clock(option.arriveMinutes, option.arriveApprox)}`,
+        ),
+      );
+      if (option.dayOffset > 0) item.append(element('span', 'tag tag--day', 'Tomorrow'));
+      if (option.byRequest) item.append(element('span', 'tag', 'By request'));
+      list.append(item);
+    }
+
+    card.append(list);
+    host.append(card);
+  }
 }
