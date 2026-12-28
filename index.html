@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <!-- NFR-08: ask search engines to stay away. Not access control. -->
+    <meta name="robots" content="noindex, nofollow" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#0a4a3c" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0b1512" media="(prefers-color-scheme: dark)" />
+    <meta name="description" content="How long until the host shuttle reaches your stop." />
+    <!-- NFR-05. The server should send the same policy as a header; see README. -->
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; img-src 'self' data: https://*.tile.openstreetmap.org; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'"
+    />
+    <title>Host Shuttle</title>
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="icon" href="icon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="icon-180.png" />
+  </head>
+  <body>
+    <a class="skip-link" href="#answer">Skip to the countdown</a>
+
+    <div class="app">
+      <header class="masthead">
+        <div>
+          <h1>Host Shuttle</h1>
+          <p class="effective" id="effective">Loading the schedule&hellip;</p>
+        </div>
+        <span class="not-live" id="not-live">Based on schedule, not live</span>
+      </header>
+
+      <p class="notice" id="notice" hidden></p>
+
+      <section class="picker" aria-label="Choose your trip">
+        <div class="field">
+          <span class="field-label" id="from-label">From</span>
+          <div class="field-row">
+            <div class="select-wrap">
+              <select id="from" aria-labelledby="from-label"></select>
+              <svg class="chevron" viewBox="0 0 20 20" aria-hidden="true">
+                <path d="M5 8l5 5 5-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+            </div>
+            <button type="button" class="locate" id="locate" aria-label="Use my location to find the nearest stop">
+              <svg viewBox="0 0 24 24" aria-hidden="true" class="locate-icon">
+                <circle cx="12" cy="12" r="3.2" fill="currentColor" />
+                <circle cx="12" cy="12" r="7" fill="none" stroke="currentColor" stroke-width="1.8" />
+                <path d="M12 1.5v3M12 19.5v3M1.5 12h3M19.5 12h3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+              </svg>
+              <span class="locate-text">Use my location</span>
+            </button>
+          </div>
+          <p class="field-note" id="from-note" hidden></p>
+        </div>
+
+        <button type="button" class="swap" id="swap" aria-label="Swap start and destination">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M7 4v14M7 18l-3-3M7 18l3-3M17 20V6M17 6l-3 3M17 6l3 3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+        </button>
+
+        <div class="field">
+          <span class="field-label" id="to-label">To</span>
+          <div class="select-wrap">
+            <select id="to" aria-labelledby="to-label"></select>
+            <svg class="chevron" viewBox="0 0 20 20" aria-hidden="true">
+              <path d="M5 8l5 5 5-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+          </div>
+        </div>
+      </section>
+
+      <p class="visually-hidden" id="live" role="status" aria-live="polite" aria-atomic="true"></p>
+
+      <main id="answer" class="answer">
+        <div class="hero hero--loading">
+          <p class="hero-kicker">Host Shuttle</p>
+          <p class="hero-time">&hellip;</p>
+          <p class="hero-sub">Reading the schedule</p>
+        </div>
+      </main>
+
+      <section class="map-card" id="map-card">
+        <div id="map" role="img" aria-label="Map of the shuttle route, the stops and where the schedule says the shuttle is"></div>
+        <p class="map-caption" id="map-caption">Expected position &middot; based on schedule, not live</p>
+      </section>
+
+      <footer class="colophon">
+        <p id="footer-effective"></p>
+        <p>Times come from the printed Host Shuttle Schedule and assume the driver is on time. This page does not track the vehicle.</p>
+      </footer>
+    </div>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
